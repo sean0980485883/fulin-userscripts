@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         常用語快速回覆(LINE+臉書共用,可自己新增)
 // @namespace    fulin.quickreply
-// @version      3.3
+// @version      3.4
 // @description  LINE 官方帳號與臉書收件匣共用的常用語按鈕;點一句就自動填入並送出;話術清單統一由腳本提供(更新後 5 台電腦一起同步)
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
@@ -51,9 +51,9 @@
     { label: "外島", text: "您好～感謝您的喜愛\n非常抱歉，目前安裝只有服務台灣本島的部分\n\n台灣本島外地區\n可以運送材料至您指定的港口\n但需自行找工班安裝" },
     { label: "FB電話不通", text: "您好～FB通話不會通\n可以加入官方Line撥通免費通話歐\n\n加入官方LINE領好禮 ID：@aa168\nhttps://lin.ee/qkUxZmO\n<免費獲得3D立體示意圖乙次>\n請提供安裝地長寬\n我會為您設計規劃報價👍\n臉書訊息多 加line回覆速度比較快哦" },
     { label: "電聯沒接", text: "您好～有撥您電話未通\n請問您方便何時通話呢？\n\n或是可以直接回填問卷至官方Line報價" },
-    { label: "花東運費?", send: false, text: "您好～總金額會依您全部規劃項目報價\n這位業主安裝地在台東\n運費、安裝費共15,000\n給您參考看看\nhttps://www.facebook.com/share/p/1A1QffuQbP/" },
+    { label: "花東運費?", text: "您好～總金額會依您全部規劃項目報價\n這位業主安裝地在台東\n運費、安裝費共15,000\n給您參考看看\nhttps://www.facebook.com/share/p/1A1QffuQbP/" },
     { label: "吊車能過?", text: "這座需要17噸吊卡車運送、安裝\n請問您道路方便通行嗎？" },
-    { label: "資材室", send: false, text: "請問規劃這2座標準尺寸共12.7坪可以嗎？\n✦ 3m*6m*2.8m 5.5坪 9.8萬\n✦ 4m*6m*2.8m 7.2坪 11.8萬" },
+    { label: "資材室", text: "請問規劃這2座標準尺寸共12.7坪可以嗎？\n✦ 3m*6m*2.8m 5.5坪 9.8萬\n✦ 4m*6m*2.8m 7.2坪 11.8萬" },
     { label: "場刊", text: "可以請您提供安裝地的資訊給我們評估看看\n照片/影片、面寬、深度\n如果土地方正且非畸零地就不會特別場刊\n如需場刊會先收取5000元的場刊費用\n後續如有下訂會做內扣" },
     { label: "整地報價", text: "整地需依您安裝地況評估後請師父報價\n整地範圍多大\n有什麼東西需要移除\n需要清運或就地掩埋\n是否有大塊石頭、樹木\n安裝地是否有高低高落差需補土\n\n無法線上報價" },
     { label: "一條", text: "我們會免費為您規劃、提供圖面、報價\n我們是一條龍服務\n從整地、清運、水泥、化糞池到外接水、電都有施作\n\n可以先提供安裝地面寬、深度(米數)、照片、影片\n您需求的室內配置\n先讓我們評估看看喔！" },
@@ -105,7 +105,7 @@
   var busy = false;      // 防止連點重複送出
   var warnedOld = false; // 是否已提醒關掉舊腳本
 
-  console.log('[常用語腳本] 已啟動 v3.3 (' + SITE.name + ')');
+  console.log('[常用語腳本] 已啟動 v3.4 (' + SITE.name + ')');
 
   // 用網頁本身的事件類別建立事件(讓網頁一定認得);失敗就退回一般寫法
   var PW = (function () {
@@ -424,7 +424,7 @@
   // ---------- 診斷 ----------
   function runDiag() {
     var L = [];
-    L.push('版本 v3.3(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
+    L.push('版本 v3.4(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
     var q = function (s) { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } };
     var shadows = 0;
     document.querySelectorAll('*').forEach(function (e) { if (e.shadowRoot) shadows++; });
@@ -660,5 +660,5 @@
   }, 500);
 
   // 啟動提示:看到這個綠色提示,代表腳本有在這個頁面上跑
-  toast('常用語腳本 v3.3 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
+  toast('常用語腳本 v3.4 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
 })();

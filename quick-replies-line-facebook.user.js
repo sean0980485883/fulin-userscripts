@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         常用語快速回覆(LINE+臉書共用,可自己新增)
 // @namespace    fulin.quickreply
-// @version      3.1
+// @version      3.2
 // @description  LINE 官方帳號與臉書收件匣共用的常用語按鈕;點一句就自動填入並送出;話術清單統一由腳本提供(更新後 5 台電腦一起同步)
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
@@ -25,7 +25,7 @@
   var LINE_TOP_PX = 124;      // LINE 'top' 模式:離視窗上緣多少像素(越大越往下)
   var LINE_RIGHT_GAP = 54;    // LINE 'top' 模式:離聊天區右緣多少像素(越大越往左)
   var FB_POPUP_POS = 'right'; // 臉書話術框位置:'right'=右側資訊欄;'top'=聊天畫面右上角;'bottom'=輸入框正上方
-  var FB_TOP_PX = 70;         // 臉書 'right'/'top' 模式:離視窗上緣多少像素(越大越往下)
+  var FB_TOP_PX = 400;        // 臉書 'right'/'top' 模式:離視窗上緣多少像素(越大越往下)
   var FB_RIGHT_GAP = 8;       // 臉書 'top' 模式:離聊天區右緣多少像素(越大越往左)
   // 話術清單(要改話術請告訴 Claude,更新後 5 台電腦會一起同步)。send:false = 點下去只填入、不自動送出
   var PHRASES = [
@@ -105,7 +105,7 @@
   var busy = false;      // 防止連點重複送出
   var warnedOld = false; // 是否已提醒關掉舊腳本
 
-  console.log('[常用語腳本] 已啟動 v3.1 (' + SITE.name + ')');
+  console.log('[常用語腳本] 已啟動 v3.2 (' + SITE.name + ')');
 
   // 用網頁本身的事件類別建立事件(讓網頁一定認得);失敗就退回一般寫法
   var PW = (function () {
@@ -424,7 +424,7 @@
   // ---------- 診斷 ----------
   function runDiag() {
     var L = [];
-    L.push('版本 v3.1(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
+    L.push('版本 v3.2(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
     var q = function (s) { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } };
     var shadows = 0;
     document.querySelectorAll('*').forEach(function (e) { if (e.shadowRoot) shadows++; });
@@ -660,5 +660,5 @@
   }, 500);
 
   // 啟動提示:看到這個綠色提示,代表腳本有在這個頁面上跑
-  toast('常用語腳本 v3.1 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
+  toast('常用語腳本 v3.2 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
 })();

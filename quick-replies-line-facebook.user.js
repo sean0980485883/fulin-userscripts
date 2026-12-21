@@ -1,15 +1,13 @@
 // ==UserScript==
 // @name         常用語快速回覆(LINE+臉書共用,可自己新增)
 // @namespace    fulin.quickreply
-// @version      2.2
-// @description  LINE 官方帳號與臉書收件匣共用的常用語按鈕;點一句就自動填入並送出;可在頁面上直接新增/刪除/排序話術(LINE 與臉書共用同一份)
+// @version      3.0
+// @description  LINE 官方帳號與臉書收件匣共用的常用語按鈕;點一句就自動填入並送出;話術清單統一由腳本提供(更新後 5 台電腦一起同步)
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
 // @match        https://chat.line.biz/*
 // @match        https://business.facebook.com/latest/*
 // @run-at       document-idle
-// @grant        GM_getValue
-// @grant        GM_setValue
 // @grant        unsafeWindow
 // ==/UserScript==
 
@@ -20,7 +18,8 @@
   var IS_FB = location.hostname === 'business.facebook.com';
   if (!IS_LINE && !IS_FB) return;
 
-  // ===== 設定區(話術本身不用在這裡改,請在頁面上按「編輯」) =====
+  // ===== 設定區 =====
+  var AUTO_SEND = true;       // true=點一句就自動送出;false=只填入輸入框,由自己按送出(個別句子可用 send:false 只填入)
   var ALWAYS_SHOW = true;     // true=進聊天頁就直接顯示常用語;false=點輸入框才跳出
   var LINE_POPUP_POS = 'top'; // LINE 話術框位置:'top'=聊天畫面右上角;'bottom'=輸入框正上方
   var LINE_TOP_PX = 124;      // LINE 'top' 模式:離視窗上緣多少像素(越大越往下)
@@ -28,19 +27,17 @@
   var FB_POPUP_POS = 'top';   // 臉書話術框位置:'top'=聊天畫面右上角(廣告橫幅下方);'bottom'=輸入框正上方
   var FB_TOP_PX = 300;        // 臉書 'top' 模式:離視窗上緣多少像素(越大越往下)
   var FB_RIGHT_GAP = 8;       // 臉書 'top' 模式:離聊天區右緣多少像素(越大越往左)
-  // 第一次使用(還沒編輯過)時的預設話術
-  var DEFAULT_PHRASES = [
-    { label: '問地區', text: '地區在哪呢?吊車進的去嗎?' },
+  // 話術清單(要改話術請告訴 Claude,更新後 5 台電腦會一起同步)。send:false = 點下去只填入、不自動送出
+  var PHRASES = [
+    { label: '問地區', text: '地區在哪呢?' },
     { label: '問長寬用途', text: '地長寬有多少?用途在哪 我可以幫你規劃' },
     { label: '有現貨', text: '有現貨可馬上安排!' },
     { label: '很熱銷', text: '這組很熱銷!!' },
     { label: '來展場', text: '可以來展場看看!展場有很多樣品可以看看!' },
     { label: '先量土地', text: '來之前可先把你的土地長寬量好!現場可馬上幫你規劃' },
     { label: '留電話', text: '也可留下你的電話~我與你聯絡' },
-    { label: '案例參考', text: '以上是案例可參考~' }
-  ];
-  // 2026-12 新增:常用的完整說明(多行)。已經編輯過話術的人,第一次更新時會自動把這些補進去(不會覆蓋原有的)
-  var SEED_PHRASES = [
+    { label: '案例參考', text: '以上是案例可參考~' },
+    { label: '地圖', text: 'https://maps.app.goo.gl/pESSXCMzRvkFqEu1A' },
     { label: "設計", text: "⟡ 組合屋：外觀、內部格局皆可依您需求客製化，3.5噸貨車現場組裝\n⟡ 展翼屋：4款固定尺寸，內部幾款固定格局可選擇，17噸吊卡車安裝\n⟡ 開放式展翼屋：空屋，單一固定尺寸，17噸吊卡車安裝\n⟡ 折疊屋：空屋，單一固定尺寸，17噸吊卡車安裝" },
     { label: "裁切", text: "可以客製您需求的尺寸\n但骨架都是固定尺寸\n裁修會有耗損\n故會以標準尺寸計價\n但不會另加裁修費" },
     { label: "地址", text: "✨ 富林誠摯邀請您至展場參觀✨\n組合屋、展翼屋、開放式展翼屋、折疊屋\n～  1 ４ 座 展 品，樣 品 齊 全  ～\n\n展場位置：雲林縣二崙鄉楊賢路117-3號\n營業時間：每日08:00～17:00（ 無需預約 ）\n☎️ 05-5984663\n\nGoolge Map :\nhttps://maps.app.goo.gl/gY8F5PEgzGPg524B7\n\n＊請您攜帶安裝地尺寸(面寬、深度）、照片、影片＊\n由專人為您詳細介紹呦！" },
@@ -64,7 +61,6 @@
     { label: "關心討論", text: "還有什麼問題都歡迎提問討論哦" },
     { label: "鑽孔", text: "鑽孔可以在施工時請師傅洗 但還是建議請安裝設備師傅洗自己要的大小" }
   ];
-  var ALL_DEFAULTS = DEFAULT_PHRASES.concat(SEED_PHRASES);
   // ===================
 
   var SITE = IS_LINE ? {
@@ -93,66 +89,13 @@
 
   var FONT = '13px/1.4 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif';
   var INPUT_SEL = 'textarea, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
-  var KEY_PHRASES = 'fulin_qr_phrases_v1';
-  var KEY_AUTO = 'fulin_qr_autosend_v1';
-  var KEY_SEED = 'fulin_qr_seed_v22';
-
-  // ---------- 儲存(Tampermonkey 儲存:LINE 和臉書共用;不能用時退回只存在本網站) ----------
-  function sget(k) {
-    try { if (typeof GM_getValue === 'function') { var v = GM_getValue(k, null); return v === undefined ? null : v; } } catch (e) { /* 往下 */ }
-    try { return localStorage.getItem(k); } catch (e) { return null; }
-  }
-  function sset(k, v) {
-    try { if (typeof GM_setValue === 'function') { GM_setValue(k, v); return 'gm'; } } catch (e) { /* 往下 */ }
-    try { localStorage.setItem(k, v); return 'local'; } catch (e) { return null; }
-  }
-  function loadPhrases() {
-    var raw = sget(KEY_PHRASES);
-    if (raw) {
-      try {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) {
-          var ok = arr.filter(function (p) { return p && typeof p.text === 'string' && p.text.trim(); })
-            .map(function (p) {
-              var o = { label: String(p.label || p.text.slice(0, 5)), text: p.text };
-              if (p.send === false) o.send = false;
-              return o;
-            });
-          if (ok.length) return ok;
-        }
-      } catch (e) { /* 用預設 */ }
-    }
-    return ALL_DEFAULTS.map(function (p) { var o = { label: p.label, text: p.text }; if (p.send === false) o.send = false; return o; });
-  }
-
-  // 第一次更新到 v2.2:把新話術補進「已經編輯過」的名單(只補名稱沒出現過的)
-  var seedAdded = 0;
-  function seedOnce() {
-    if (sget(KEY_SEED) === 'done') return;
-    var raw = sget(KEY_PHRASES);
-    if (raw) {
-      var cur = loadPhrases();
-      var have = {};
-      cur.forEach(function (p) { have[p.label] = 1; });
-      SEED_PHRASES.forEach(function (p) {
-        if (!have[p.label]) { var o = { label: p.label, text: p.text }; if (p.send === false) o.send = false; cur.push(o); seedAdded++; }
-      });
-      if (seedAdded) sset(KEY_PHRASES, JSON.stringify(cur));
-    }
-    sset(KEY_SEED, 'done');
-  }
-  seedOnce();
-
-  var phrases = loadPhrases();
-  var phrasesRaw = sget(KEY_PHRASES);
-  var AUTO_SEND = sget(KEY_AUTO) !== 'false'; // 預設:點一句就直接送出
+  var phrases = PHRASES;
 
   var box = null;        // 浮動選單
   var headTitle = null;  // 選單標題
   var wrapEl = null;     // 話術按鈕容器
   var toggleBtn = null;  // 綠色「常用語」按鈕
   var diagBtn = null;    // 診斷按鈕
-  var editBtn = null;    // 編輯按鈕
   var target = null;     // 目前的輸入框
   var lastInput = null;  // 使用者最後一次點過的輸入框
   var lastPath = '';     // 最後一次點擊的元素鏈(診斷用)
@@ -162,7 +105,7 @@
   var busy = false;      // 防止連點重複送出
   var warnedOld = false; // 是否已提醒關掉舊腳本
 
-  console.log('[常用語腳本] 已啟動 v2.2 (' + SITE.name + ')');
+  console.log('[常用語腳本] 已啟動 v3.0 (' + SITE.name + ')');
 
   // 用網頁本身的事件類別建立事件(讓網頁一定認得);失敗就退回一般寫法
   var PW = (function () {
@@ -481,14 +424,13 @@
   // ---------- 診斷 ----------
   function runDiag() {
     var L = [];
-    L.push('版本 v2.2(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
+    L.push('版本 v3.0(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
     var q = function (s) { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } };
     var shadows = 0;
     document.querySelectorAll('*').forEach(function (e) { if (e.shadowRoot) shadows++; });
     L.push('textarea=' + q('textarea') + '  contenteditable=' + q('[contenteditable]') + '  role=textbox=' + q('[role="textbox"]') +
       '  iframe=' + q('iframe') + '  shadow=' + shadows);
-    L.push('儲存方式: ' + (typeof GM_getValue === 'function' ? 'Tampermonkey(LINE/臉書共用)' : '只存在本網站') +
-      '  話術數量=' + phrases.length + '  自動送出=' + AUTO_SEND);
+    L.push('話術數量=' + phrases.length + '  自動送出=' + AUTO_SEND);
     var cands = deepAll(INPUT_SEL);
     L.push('--- 候選輸入框 ' + cands.length + ' 個 ---');
     cands.slice(0, 10).forEach(function (e) {
@@ -533,178 +475,6 @@
     console.log('[常用語腳本] 診斷\n' + L.join('\n'));
   }
 
-  // ---------- 編輯視窗(新增/刪除/排序話術) ----------
-  function closeEditor() {
-    var old = document.getElementById('fulin-qr-editor');
-    if (old) old.remove();
-  }
-
-  function btnStyle(primary) {
-    return 'border:1px solid #06c755;border-radius:8px;padding:6px 14px;cursor:pointer;font:' + FONT + ';' +
-      (primary ? 'background:#06c755;color:#fff;' : 'background:#fff;color:#058a3c;');
-  }
-
-  function openEditor() {
-    closeEditor();
-    var panel = ui(document.createElement('div'));
-    panel.id = 'fulin-qr-editor';
-    panel.style.cssText = 'position:fixed;z-index:2147483003;left:50%;top:50%;transform:translate(-50%,-50%);' +
-      'width:min(780px,92vw);max-height:86vh;display:flex;flex-direction:column;background:#fff;border:2px solid #06c755;' +
-      'border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.4);font:' + FONT + ';color:#222;';
-    // 輸入文字時,不讓網站把按鍵當成快捷鍵
-    ['keydown', 'keyup', 'keypress'].forEach(function (ev) {
-      panel.addEventListener(ev, function (e) { e.stopPropagation(); });
-    });
-
-    var head = document.createElement('div');
-    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:15px;font-weight:600;';
-    head.textContent = '編輯常用語(LINE 與臉書共用同一份)';
-    var xBtn = document.createElement('span');
-    xBtn.textContent = '✕';
-    xBtn.style.cssText = 'cursor:pointer;padding:0 6px;font-weight:400;';
-    xBtn.addEventListener('click', closeEditor);
-    head.appendChild(xBtn);
-
-    var body = document.createElement('div');
-    body.style.cssText = 'padding:12px 16px;overflow:auto;flex:1;';
-
-    var autoRow = document.createElement('label');
-    autoRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:8px 10px;background:#f2fdf6;border-radius:8px;cursor:pointer;';
-    var chk = document.createElement('input');
-    chk.type = 'checkbox';
-    chk.checked = AUTO_SEND;
-    var chkTxt = document.createElement('span');
-    chkTxt.textContent = '點一下常用語就「自動送出」給客戶(取消勾選:只填進輸入框,由我自己按送出)';
-    autoRow.appendChild(chk);
-    autoRow.appendChild(chkTxt);
-
-    var tip = document.createElement('div');
-    tip.style.cssText = 'color:#667085;font-size:12px;margin-bottom:10px;';
-    tip.textContent = '左欄是按鈕上顯示的短名稱(最多 12 字),右欄是點下去要送出的完整內容(可以多行)。勾「只填入」的句子,點下去只會填進輸入框,不會自動送出。↑↓ 調整順序,按「儲存」後生效。';
-
-    var list = document.createElement('div');
-
-    function addRow(label, text, atTop, noSend) {
-      var row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:6px;align-items:flex-start;margin-bottom:8px;';
-      var mv = document.createElement('div');
-      mv.style.cssText = 'display:flex;flex-direction:column;gap:2px;';
-      function small(t, fn) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = t;
-        b.style.cssText = 'border:1px solid #d0d5dd;background:#fff;border-radius:4px;cursor:pointer;padding:0 6px;line-height:20px;';
-        b.addEventListener('click', fn);
-        return b;
-      }
-      mv.appendChild(small('↑', function () { var prev = row.previousElementSibling; if (prev) list.insertBefore(row, prev); }));
-      mv.appendChild(small('↓', function () { var next = row.nextElementSibling; if (next) list.insertBefore(next, row); }));
-      var lab = document.createElement('input');
-      lab.type = 'text';
-      lab.maxLength = 12;
-      lab.placeholder = '按鈕名稱';
-      lab.value = label || '';
-      lab.style.cssText = 'width:110px;padding:6px 8px;border:1px solid #d0d5dd;border-radius:6px;font:' + FONT + ';';
-      var tx = document.createElement('textarea');
-      tx.rows = 2;
-      tx.placeholder = '要送出的完整句子';
-      tx.value = text || '';
-      tx.style.cssText = 'flex:1;padding:6px 8px;border:1px solid #d0d5dd;border-radius:6px;font:' + FONT + ';resize:vertical;';
-      var nsLab = document.createElement('label');
-      nsLab.title = '勾選:點這句只會填進輸入框,不會自動送出(適合要先改內容的句子)';
-      nsLab.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#667085;cursor:pointer;white-space:nowrap;padding-top:4px;';
-      var ns = document.createElement('input');
-      ns.type = 'checkbox';
-      ns.className = 'fulin-nosend';
-      ns.checked = !!noSend;
-      nsLab.appendChild(ns);
-      nsLab.appendChild(document.createTextNode('只填入'));
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.textContent = '刪除';
-      del.style.cssText = 'border:1px solid #f04438;color:#f04438;background:#fff;border-radius:6px;cursor:pointer;padding:6px 10px;font:' + FONT + ';';
-      del.addEventListener('click', function () { row.remove(); });
-      row.appendChild(mv);
-      row.appendChild(lab);
-      row.appendChild(tx);
-      row.appendChild(nsLab);
-      row.appendChild(del);
-      if (atTop && list.firstChild) list.insertBefore(row, list.firstChild); else list.appendChild(row);
-      return row;
-    }
-
-    function fillRows(arr) {
-      list.textContent = '';
-      arr.forEach(function (p) { addRow(p.label, p.text, false, p.send === false); });
-    }
-    fillRows(phrases);
-
-    var foot = document.createElement('div');
-    foot.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:12px 16px;border-top:1px solid #e5e7eb;';
-    var left = document.createElement('div');
-    left.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
-    var right = document.createElement('div');
-    right.style.cssText = 'display:flex;gap:8px;';
-
-    function mk(text, primary, fn) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = text;
-      b.style.cssText = btnStyle(primary);
-      b.addEventListener('click', fn);
-      return b;
-    }
-
-    left.appendChild(mk('＋新增一句', false, function () {
-      var r = addRow('', '');
-      r.querySelector('input').focus();
-      body.scrollTop = body.scrollHeight;
-    }));
-    left.appendChild(mk('＋用輸入框目前的字新增', false, function () {
-      var el = (target && target.isConnected) ? target : findInput();
-      var t = el ? getText(el).trim() : '';
-      if (!t) { toast('目前輸入框裡沒有字(請先在聊天輸入框打好一句話)', 3000); return; }
-      var r = addRow(t.slice(0, 5), t);
-      r.querySelector('input').focus();
-      body.scrollTop = body.scrollHeight;
-    }));
-    left.appendChild(mk('還原預設', false, function () { fillRows(ALL_DEFAULTS); }));
-    right.appendChild(mk('取消', false, closeEditor));
-    right.appendChild(mk('儲存', true, function () {
-      var out = [];
-      Array.from(list.children).forEach(function (row) {
-        var l = row.querySelector('input').value.trim();
-        var t = row.querySelector('textarea').value.trim();
-        if (!t) return;
-        var item = { label: l || t.slice(0, 5), text: t };
-        var nsBox = row.querySelector('.fulin-nosend');
-        if (nsBox && nsBox.checked) item.send = false;
-        out.push(item);
-      });
-      if (!out.length) { toast('至少要留一句話術喔', 3000); return; }
-      var json = JSON.stringify(out);
-      var how = sset(KEY_PHRASES, json);
-      sset(KEY_AUTO, chk.checked ? 'true' : 'false');
-      AUTO_SEND = chk.checked;
-      phrases = out;
-      phrasesRaw = json;
-      if (box) { renderButtons(); refreshHead(); }
-      closeEditor();
-      toast(how === 'gm' ? '已儲存!LINE 和臉書都會套用(另一個分頁幾秒內自動更新)'
-        : (how === 'local' ? '已儲存,但只存在這個網站(Tampermonkey 儲存功能無法使用)' : '儲存失敗,請再試一次'), 4500);
-    }));
-    foot.appendChild(left);
-    foot.appendChild(right);
-
-    body.appendChild(autoRow);
-    body.appendChild(tip);
-    body.appendChild(list);
-    panel.appendChild(head);
-    panel.appendChild(body);
-    panel.appendChild(foot);
-    document.body.appendChild(panel);
-  }
-
   // ---------- 話術選單 ----------
   function refreshHead() {
     if (headTitle) headTitle.textContent = AUTO_SEND ? '常用語(點一下就會直接送出)' : '常用語(點一下只填入,不會自動送出)';
@@ -738,15 +508,10 @@
     headTitle = document.createElement('span');
     var rightBox = document.createElement('span');
     rightBox.style.cssText = 'white-space:nowrap;';
-    var edit = document.createElement('span');
-    edit.textContent = '✎ 編輯';
-    edit.style.cssText = 'cursor:pointer;color:#058a3c;margin-right:10px;';
-    edit.addEventListener('click', openEditor);
     var close = document.createElement('span');
     close.textContent = '✕';
     close.style.cssText = 'cursor:pointer;padding:0 4px;';
     close.addEventListener('click', function () { dismissed = true; hide(); });
-    rightBox.appendChild(edit);
     rightBox.appendChild(close);
     head.appendChild(headTitle);
     head.appendChild(rightBox);
@@ -779,16 +544,14 @@
       if (box && box.style.display !== 'none') { dismissed = true; hide(); }
       else { dismissed = false; show(findInput()); }
     });
-    editBtn = smallBtn('fulin-qr-edit', '編輯', false);
-    editBtn.addEventListener('click', openEditor);
     diagBtn = smallBtn('fulin-qr-diag-btn', '診斷', false);
     diagBtn.addEventListener('click', runDiag);
   }
 
-  // 三顆小按鈕排成一排(右邊對齊 rightX);top 有值就用 top,否則用 bottom
+  // 兩顆小按鈕排成一排(右邊對齊 rightX);top 有值就用 top,否則用 bottom
   function placeBtns(rightX, top, bottom) {
-    var xs = [toggleBtn, diagBtn, editBtn];
-    var offs = [78, 78 + 56, 78 + 112];
+    var xs = [toggleBtn, diagBtn];
+    var offs = [78, 78 + 56];
     xs.forEach(function (b, i) {
       b.style.left = Math.max(8, rightX - offs[i]) + 'px';
       if (top != null) { b.style.top = Math.max(8, top + (i ? 1 : 0)) + 'px'; b.style.bottom = 'auto'; }
@@ -849,7 +612,6 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (document.getElementById('fulin-qr-editor')) { closeEditor(); return; }
     dismissed = true; hide();
   }, true);
 
@@ -864,7 +626,7 @@
         if (ALWAYS_SHOW && !dismissed) show(el);
         else if (box && box.style.display !== 'none') show(el);
       } else if (SITE.hideWhenNoInput) {
-        // 沒開對話時不顯示話術框,小按鈕留在右下角(還是可以按「編輯」)
+        // 沒開對話時不顯示話術框,小按鈕留在右下角
         if (box && box.style.display !== 'none') hide();
         placeBtns(window.innerWidth - 122, null, 16);
       } else {
@@ -881,20 +643,6 @@
     } catch (e) { /* 忽略 */ }
   }, 500);
 
-  // 每 3 秒檢查:另一個網站(LINE/臉書)改了話術,這邊自動更新
-  setInterval(function () {
-    try {
-      var raw = sget(KEY_PHRASES);
-      if (raw !== phrasesRaw) {
-        phrasesRaw = raw;
-        phrases = loadPhrases();
-        renderButtons();
-      }
-      var auto = sget(KEY_AUTO) !== 'false';
-      if (auto !== AUTO_SEND) { AUTO_SEND = auto; refreshHead(); }
-    } catch (e) { /* 忽略 */ }
-  }, 3000);
-
   // 啟動提示:看到這個綠色提示,代表腳本有在這個頁面上跑
-  toast('常用語腳本 v2.2 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + (seedAdded ? ';已新增 ' + seedAdded + ' 句新話術' : ''), seedAdded ? 6000 : 3500);
+  toast('常用語腳本 v3.0 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
 })();

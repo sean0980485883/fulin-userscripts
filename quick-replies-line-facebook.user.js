@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         常用語快速回覆(LINE+臉書共用,可自己新增)
 // @namespace    fulin.quickreply
-// @version      3.4
+// @version      3.5
 // @description  LINE 官方帳號與臉書收件匣共用的常用語按鈕;點一句就自動填入並送出;話術清單統一由腳本提供(更新後 5 台電腦一起同步)
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
@@ -73,6 +73,7 @@
     nearSend: false,      // 傳送按鈕不限制要在輸入框附近
     retryEnter: false,    // 點了傳送字還在時,不再重試(避免重複送出)
     sendKey: { metaKey: true },
+    altKeys: [{}, { ctrlKey: true }],  // 這台電腦的 LINE 若不是 Command+Enter 送出,字還在就改試 Enter、Ctrl+Enter
     hideWhenNoInput: false
   } : {
     name: '臉書',
@@ -84,6 +85,7 @@
     nearSend: true,
     retryEnter: true,
     sendKey: {},
+    altKeys: [],
     hideWhenNoInput: true
   };
 
@@ -105,7 +107,7 @@
   var busy = false;      // 防止連點重複送出
   var warnedOld = false; // 是否已提醒關掉舊腳本
 
-  console.log('[常用語腳本] 已啟動 v3.4 (' + SITE.name + ')');
+  console.log('[常用語腳本] 已啟動 v3.5 (' + SITE.name + ')');
 
   // 用網頁本身的事件類別建立事件(讓網頁一定認得);失敗就退回一般寫法
   var PW = (function () {
@@ -366,10 +368,11 @@
     b.click();
   }
 
-  function sendKeys(el) {
+  function sendKeys(el, keyOpts) {
     try { el.focus(); } catch (e) { /* 忽略 */ }
     var opts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, composed: true, cancelable: true };
-    for (var k in SITE.sendKey) { if (Object.prototype.hasOwnProperty.call(SITE.sendKey, k)) opts[k] = SITE.sendKey[k]; }
+    var kk = keyOpts || SITE.sendKey;
+    for (var k in kk) { if (Object.prototype.hasOwnProperty.call(kk, k)) opts[k] = kk[k]; }
     el.dispatchEvent(mkNew('KeyboardEvent', 'keydown', opts));
     el.dispatchEvent(mkNew('KeyboardEvent', 'keypress', opts));
     el.dispatchEvent(mkNew('KeyboardEvent', 'keyup', opts));
@@ -412,6 +415,13 @@
       await sleep(1000);
       if (el.isConnected && norm(getText(el)).indexOf(nt) >= 0) {
         if (SITE.retryEnter && btns.length) { sendKeys(el); await sleep(1000); }
+        if (!btns.length && SITE.altKeys) {
+          for (var ai = 0; ai < SITE.altKeys.length; ai++) {
+            if (!el.isConnected || norm(getText(el)).indexOf(nt) < 0) break;
+            sendKeys(el, SITE.altKeys[ai]);
+            await sleep(1000);
+          }
+        }
         if (el.isConnected && norm(getText(el)).indexOf(nt) >= 0) {
           toast('沒有送出成功,字還在輸入框,請自己按「傳送/發送」', 5000);
         }
@@ -424,13 +434,15 @@
   // ---------- 診斷 ----------
   function runDiag() {
     var L = [];
-    L.push('版本 v3.4(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
+    L.push('版本 v3.5(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
     var q = function (s) { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } };
     var shadows = 0;
     document.querySelectorAll('*').forEach(function (e) { if (e.shadowRoot) shadows++; });
     L.push('textarea=' + q('textarea') + '  contenteditable=' + q('[contenteditable]') + '  role=textbox=' + q('[role="textbox"]') +
       '  iframe=' + q('iframe') + '  shadow=' + shadows);
     L.push('話術數量=' + phrases.length + '  自動送出=' + AUTO_SEND);
+    var curIn = findInput();
+    if (curIn) L.push('輸入框提示文字=' + ((curIn.getAttribute('placeholder') || curIn.getAttribute('aria-placeholder') || '').slice(0, 40) || '(無)'));
     var cands = deepAll(INPUT_SEL);
     L.push('--- 候選輸入框 ' + cands.length + ' 個 ---');
     cands.slice(0, 10).forEach(function (e) {
@@ -660,5 +672,5 @@
   }, 500);
 
   // 啟動提示:看到這個綠色提示,代表腳本有在這個頁面上跑
-  toast('常用語腳本 v3.4 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
+  toast('常用語腳本 v3.5 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
 })();

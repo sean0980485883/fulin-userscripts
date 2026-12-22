@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         模袋雲 常用數值快選
 // @namespace    fulin.modaiyun.quickpresets
-// @version      1.10
-// @description  在模袋雲(酷家樂)輸入尺寸時跳出常用數字按鈕,點一下或按 Q W A S Z X 直接套用。選到門/窗時會自動出現「寬度+離地」快捷面板。
+// @version      1.11
+// @description  在模袋雲(酷家樂)輸入尺寸時跳出常用數字按鈕,點一下或按 Q W A E S Z X 直接套用。選到門/窗時會自動出現「寬度+離地」快捷面板。
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/modaiyun-quick-presets.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/modaiyun-quick-presets.user.js
 // @match        https://www.modaiyun.com/*
@@ -20,7 +20,7 @@
   // ------------------------------------------------------------------
   var PRESETS = {
     '厚度': [50, 100],
-    '寬度': [930, 1880, 2830],
+    '寬度': [700, 930, 1880, 2830],
     '長度': [930, 1880, 2830],
     '離地': [500, 800, 1800],
     '高度': [500, 1100, 2070]
@@ -37,11 +37,13 @@
   //    names 是欄位名稱(繁/簡都寫),values 是常用值。
   // ------------------------------------------------------------------
   var DW_GROUPS = [
-    { label: '寬度', names: ['寬度', '宽度'], values: [930, 1880, 2830] },
-    { label: '離地', names: ['離地', '离地'], values: [500, 800, 1800] }
+    { label: '寬度', names: ['寬度', '宽度'], values: [700, 930, 1880, 2830], keys: ['e', 'q', 'w', 'a'] },
+    { label: '離地', names: ['離地', '离地'], values: [500, 800, 1800], keys: ['s', 'z', 'x'] }
   ];
 
   var KEY_ORDER = ['q', 'w', 'a', 's', 'z', 'x'];
+  // 指定按鍵的欄位(700 用 E 鍵,其餘 Q W A / S Z X 維持原本習慣)
+  var KEY_OVERRIDE = { '寬度': ['e', 'q', 'w', 'a'] };
   // 面板固定位置:畫面左下角,自動貼在左側工具欄的右邊。想微調就改 PANEL_BOTTOM(越大越靠上,單位 px)
   var PANEL_BOTTOM = 16;
 
@@ -185,14 +187,14 @@
 
   // ---------------- 模式 A:點進輸入框時的面板 ----------------
 
-  function showPanel(input, title, values, onPick) {
+  function showPanel(input, title, values, onPick, keys) {
     removePanel();
     panel = makePanelShell();
     panelMode = 'field';
     addLabel(panel, title);
 
     values.forEach(function (v, idx) {
-      var key = KEY_ORDER[idx];
+      var key = (keys || KEY_ORDER)[idx];
       var pick = function () {
         onPick(input, v);
         removePanel();
@@ -264,8 +266,8 @@
       name.style.color = '#c9ced6';
       row.appendChild(name);
 
-      group.values.forEach(function (v) {
-        var key = KEY_ORDER[keyIndex++];
+      group.values.forEach(function (v, gi) {
+        var key = group.keys ? group.keys[gi] : KEY_ORDER[keyIndex++];
         var pick = function () { applyDwValue(group, v); };
         if (key) keyMap[key] = { pick: pick };
         row.appendChild(makeButton(v, key, pick));
@@ -330,7 +332,7 @@
         return;
       }
       activeInput = input;
-      showPanel(input, match.key + ' 常用值', match.values, applyPropertyValue);
+      showPanel(input, match.key + ' 常用值', match.values, applyPropertyValue, KEY_OVERRIDE[match.key]);
       return;
     }
 
@@ -340,7 +342,7 @@
       // 選到門/窗,而且這個標註的數字等於「寬度」欄位 -> 用寬度常用值
       var widthInput = findDwInput(DW_GROUPS[0]);
       if (widthInput && widthInput.value !== '' && String(input.value) === String(widthInput.value)) {
-        showPanel(input, '寬度常用值', DW_GROUPS[0].values, applyRulerValue);
+        showPanel(input, '寬度常用值', DW_GROUPS[0].values, applyRulerValue, DW_GROUPS[0].keys);
       } else {
         showPanel(input, '長度常用值', RULER_PRESETS, applyRulerValue);
       }

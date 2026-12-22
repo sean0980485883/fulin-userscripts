@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         臉書預存回覆 精簡版面(縮成一行、變窄、清單變高)
 // @namespace    fulin.fb.savedreplies
-// @version      1.0
+// @version      1.1
 // @description  Meta Business Suite 收件匣的「預存回覆」面板:每一項只顯示標題(縮成一行)、面板變窄、清單變高,一次看到更多項;滑鼠停在標題上會顯示完整內容
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/fb-saved-replies-compact.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/fb-saved-replies-compact.user.js
@@ -20,7 +20,8 @@
   var ROW_HEIGHT = 38;        // 每一項的高度(px),越小一次看到越多項
   var TITLE_FONT = 15;        // 標題字體大小(px)
   var SHOW_BODY = false;      // true=還是顯示內容文字(不縮成一行);false=只顯示標題
-  var SHOW_ICON = false;      // true=顯示每一項左邊的小圖示
+  var SHOW_ICON = true;       // true=顯示每一項左邊的圖示/照片(縮小顯示);false=不顯示
+  var ICON_SIZE = 34;         // 圖示/照片大小(px)
   // ===================
 
   var css =
@@ -29,7 +30,10 @@
     '[data-fulin-sr-list]{height:min(' + LIST_VH + 'vh,' + LIST_MAX_PX + 'px)!important;max-height:none!important;}' +
     '[data-fulin-sr-item]{width:100%!important;}' +
     '[data-fulin-sr-item] [role=heading]{font-size:' + TITLE_FONT + 'px!important;white-space:nowrap!important;line-height:20px!important;}' +
-    (SHOW_ICON ? '' : '[data-fulin-sr-icon]{display:none!important;}') +
+    (SHOW_ICON ?
+      '[data-fulin-sr-icon]{width:' + ICON_SIZE + 'px!important;flex:0 0 ' + ICON_SIZE + 'px!important;min-width:0!important;height:' + ICON_SIZE + 'px!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;}' +
+      '[data-fulin-sr-icon] img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:4px!important;}'
+      : '[data-fulin-sr-icon]{display:none!important;}') +
     (SHOW_BODY ? '' :
       '[data-fulin-sr-body]{display:none!important;}' +
       '[data-fulin-sr-item]{height:' + ROW_HEIGHT + 'px!important;min-height:0!important;overflow:hidden!important;align-items:center!important;}' +
@@ -40,7 +44,7 @@
   st.textContent = css;
   document.head.appendChild(st);
 
-  console.log('[預存回覆精簡腳本] 已啟動 v1.0');
+  console.log('[預存回覆精簡腳本] 已啟動 v1.1');
 
   function fix() {
     var heads = Array.from(document.querySelectorAll('[role=dialog] [role=heading]')).filter(function (h) {

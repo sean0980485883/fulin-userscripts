@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         常用語快速回覆(LINE+臉書共用,可自己新增)
 // @namespace    fulin.quickreply
-// @version      3.5
+// @version      3.6
 // @description  LINE 官方帳號與臉書收件匣共用的常用語按鈕;點一句就自動填入並送出;話術清單統一由腳本提供(更新後 5 台電腦一起同步)
 // @updateURL    https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
 // @downloadURL  https://raw.githubusercontent.com/sean0980485883/fulin-userscripts/main/quick-replies-line-facebook.user.js
@@ -38,6 +38,7 @@
     { label: '留電話', text: '也可留下你的電話~我與你聯絡' },
     { label: '案例參考', text: '以上是案例可參考~' },
     { label: '地圖', text: 'https://maps.app.goo.gl/pESSXCMzRvkFqEu1A' },
+    { label: 'dm官網', text: 'https://sean0980485883.github.io/fulin-website/' },
     { label: "設計", text: "⟡ 組合屋：外觀、內部格局皆可依您需求客製化，3.5噸貨車現場組裝\n⟡ 展翼屋：4款固定尺寸，內部幾款固定格局可選擇，17噸吊卡車安裝\n⟡ 開放式展翼屋：空屋，單一固定尺寸，17噸吊卡車安裝\n⟡ 折疊屋：空屋，單一固定尺寸，17噸吊卡車安裝" },
     { label: "裁切", text: "可以客製您需求的尺寸\n但骨架都是固定尺寸\n裁修會有耗損\n故會以標準尺寸計價\n但不會另加裁修費" },
     { label: "地址", text: "✨ 富林誠摯邀請您至展場參觀✨\n組合屋、展翼屋、開放式展翼屋、折疊屋\n～  1 ４ 座 展 品，樣 品 齊 全  ～\n\n展場位置：雲林縣二崙鄉楊賢路117-3號\n營業時間：每日08:00～17:00（ 無需預約 ）\n☎️ 05-5984663\n\nGoolge Map :\nhttps://maps.app.goo.gl/gY8F5PEgzGPg524B7\n\n＊請您攜帶安裝地尺寸(面寬、深度）、照片、影片＊\n由專人為您詳細介紹呦！" },
@@ -107,7 +108,7 @@
   var busy = false;      // 防止連點重複送出
   var warnedOld = false; // 是否已提醒關掉舊腳本
 
-  console.log('[常用語腳本] 已啟動 v3.5 (' + SITE.name + ')');
+  console.log('[常用語腳本] 已啟動 v3.6 (' + SITE.name + ')');
 
   // 用網頁本身的事件類別建立事件(讓網頁一定認得);失敗就退回一般寫法
   var PW = (function () {
@@ -434,7 +435,7 @@
   // ---------- 診斷 ----------
   function runDiag() {
     var L = [];
-    L.push('版本 v3.5(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
+    L.push('版本 v3.6(' + SITE.name + ')  視窗 ' + innerWidth + 'x' + innerHeight);
     var q = function (s) { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } };
     var shadows = 0;
     document.querySelectorAll('*').forEach(function (e) { if (e.shadowRoot) shadows++; });
@@ -672,5 +673,5 @@
   }, 500);
 
   // 啟動提示:看到這個綠色提示,代表腳本有在這個頁面上跑
-  toast('常用語腳本 v3.5 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
+  toast('常用語腳本 v3.6 已啟動(' + SITE.name + ')' + (AUTO_SEND ? ' 點一句會直接送出' : ' 只填入不送出') + '', 3500);
 })();
